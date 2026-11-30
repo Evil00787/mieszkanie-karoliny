@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mieszkanie Karoliny — Katalog Mebli & Planer 2D</title>
+  <meta name="description" content="Aranżacja mieszkania bez remontu: katalog mebli z budżetem, interaktywny rzut 2D pokoju 547 × 348 cm i wizualizacje." />
+  <meta name="theme-color" content="#3F5E51" />
+  <meta property="og:title" content="Mieszkanie Karoliny — Katalog Mebli & Planer 2D" />
+  <meta property="og:description" content="Katalog mebli, interaktywny rzut 2D i wizualizacje aranżacji pokoju." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/wizualizacje/plan_02_szafa_i_sofa.jpg" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛋️</text></svg>" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Mieszkanie Karoliny</h1>
+      <p>Projekt bez remontu • Katalog mebli • Rzut 2D (547 × 348 cm)</p>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="catalog" role="tab">📦 <span>Katalog</span></button>
+      <button class="tab-btn" data-tab="planner" role="tab">📐 <span>Planer 2D</span></button>
+      <button class="tab-btn" data-tab="viz" role="tab">🎨 <span>Wizualizacje</span></button>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="budget-pill" id="budgetPill">Wybrane: 0 zł</div>
+      <button class="btn btn-sm" id="btnImportJson" title="Wczytaj plik katalog.json">📂 Wczytaj JSON</button>
+      <input type="file" id="importFileInput" accept=".json" hidden />
+      <button class="btn btn-sm" id="btnExportJson" title="Zapisz katalog i układ do pliku JSON">💾 Zapisz JSON</button>
+      <button class="btn btn-sm" id="btnResetProject" title="Przywróć projekt z repozytorium (usuwa lokalne zmiany)">↺ Projekt</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: KATALOG MEBLI -->
+    <section id="tab-catalog" class="tab-panel active">
+      <div class="catalog-toolbar">
+        <div class="filter-group">
+          <input type="search" id="searchInput" class="input" placeholder="Szukaj mebla, materiału..." style="width: 240px;" />
+          <div id="categoryPills" class="filter-group"></div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;cursor:pointer;margin-left:6px;">
+            <input type="checkbox" id="onlySelectedToggle" /> Tylko wybrane (★)
+          </label>
+        </div>
+        <button class="btn btn-primary" id="btnAddFurniture">+ Dodaj mebel do biblioteki</button>
+      </div>
+
+      <div id="catalogGrid" class="catalog-grid"></div>
+    </section>
+
+    <!-- TAB 2: PLANER 2D -->
+    <section id="tab-planner" class="tab-panel">
+      <div class="planner-layout">
+        <!-- Sidebar -->
+        <aside>
+          <div class="panel-card">
+            <h3>🎨 Kolor ścian w pokoju <span id="wallColorLabel" style="font-weight:500;color:var(--text-muted);font-size:0.78rem;"></span></h3>
+            <div class="wall-swatches" id="wallSwatches"></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+              <label for="customWallColor" style="font-size:0.78rem;color:var(--text-muted);">Własny kolor:</label>
+              <input type="color" id="customWallColor" value="#E6DFD5" style="width:36px;height:28px;border:none;cursor:pointer;background:none;" />
+              <input type="text" id="customWallName" class="input" placeholder="Nazwa koloru" style="flex:1;padding:5px 8px;font-size:0.78rem;" />
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>🚪 Drzwi do kuchni (otwór 121 cm)</h3>
+            <div class="door-options" id="doorOptions"></div>
+          </div>
+
+          <div class="panel-card">
+            <h3>🛋️ Dodaj mebel na rzut</h3>
+            <div class="mini-catalog-list" id="miniCatalogList"></div>
+          </div>
+        </aside>
+
+        <!-- Main SVG Stage -->
+        <div class="canvas-wrapper">
+          <div class="canvas-toolbar">
+            <div class="selected-controls" id="selectedControls">
+              <span style="color:var(--text-muted);">Kliknij mebel na planie, aby go przesunąć, obrócić lub usunąć.</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <label style="font-size:0.78rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" id="snapGridToggle" checked /> Przyciągaj co 5 cm
+              </label>
+              <button class="btn btn-sm" id="btnResetLayout" title="Przywróć układ startowy">↺ Układ domyślny</button>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg id="floorplanSvg" viewBox="-45 -45 640 620" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+
+          <div class="legend-bar">
+            <span><span class="legend-dot" style="background:#D8E3EC;border:1px solid #7C9BB5;"></span>Okno (240 cm)</span>
+            <span><span class="legend-dot" style="background:#CFD4D9;border:1px solid #6E7680;"></span>Szafa lustrzana (stała)</span>
+            <span><span class="legend-dot" style="background:#F2ECE4;border:1px solid #C4B7A6;"></span>Kuchnia (bez zmian)</span>
+            <span><span class="legend-dot" style="background:rgba(192,74,62,0.18);border:1px dashed #C04A3E;"></span>Strefa pracy drzwi przesuwnych</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WIZUALIZACJE & BRIEF AI -->
+    <section id="tab-viz" class="tab-panel">
+      <div class="panel-card">
+        <h3>✨ Wizualizacje projektu</h3>
+        <p class="panel-hint">Fotorealistyczne podglądy pokoju po zmianach: kolor ścian Piaskowy Beż, oliwkowy narożnik PERA, białe łóżko Sumatra, wieża dla kotów i białe meble IKEA. Kliknij, aby powiększyć.</p>
+        <div id="vizGallery" class="photo-grid photo-grid-lg"></div>
+      </div>
+
+      <div class="viz-layout">
+        <div class="panel-card">
+          <h3>🤖 Brief do wygenerowania wizualizacji AI</h3>
+          <p class="panel-hint">
+            Opis aktualizuje się automatycznie na podstawie wyborów (kolor ścian, drzwi do kuchni, wybrane i ustawione meble). Skopiuj go i użyj jako promptu w generatorze obrazów.
+          </p>
+          <div style="margin-bottom:10px;">
+            <label for="styleNotesInput" style="display:block;font-size:0.78rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Dodatkowe uwagi stylistyczne (np. styl, zasłony, oświetlenie):</label>
+            <input type="text" id="styleNotesInput" class="input" style="width:100%;" placeholder="np. styl skandynawski, długie lniane zasłony, ciepłe światło..." />
+          </div>
+          <textarea id="aiBriefText" class="brief-box" readonly></textarea>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnCopyBrief">📋 Kopiuj brief</button>
+            <button class="btn" id="btnExportJson2">💾 Pobierz plan (JSON)</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>📸 Zdjęcia mieszkania przed zmianami</h3>
+          <div id="basePhotosGrid" class="photo-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: DODAJ / EDYTUJ MEBEL -->
+  <div class="modal-backdrop" id="furnitureModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle" style="font-size:1.05rem;">Dodaj mebel do biblioteki</h2>
+        <button class="btn btn-sm" id="btnCloseModal">✕</button>
+      </div>
+      <form id="furnitureForm" class="form-grid">
+        <input type="hidden" id="fId" />
+
+        <div class="form-field form-full">
+          <label>Zdjęcie mebla (przeciągnij plik, kliknij lub wklej ścieżkę/URL poniżej)</label>
+          <div class="dropzone" id="imageDropzone">
+            <div>📷 Przeciągnij zdjęcie tutaj lub kliknij, aby wybrać z dysku</div>
+            <img id="fImagePreview" style="display:none;" alt="Podgląd mebla" />
+          </div>
+          <input type="file" id="fImageFile" accept="image/*" hidden />
+          <input type="text" id="fImageUrl" class="input" placeholder="lub wklej URL / ścieżkę np. assets/meble/sofa.jpg" style="margin-top:8px;" />
+        </div>
+
+        <div class="form-field form-full">
+          <label for="fName">Nazwa mebla *</label>
+          <input type="text" id="fName" required placeholder="np. Sofa IKEA FRIHETEN lub Komoda JYSK" />
+        </div>
+
+        <div class="form-field">
+          <label for="fCategory">Kategoria</label>
+          <select id="fCategory">
+            <option>Wypoczynek / Spanie</option>
+            <option>Stoliki i stoły</option>
+            <option>Przechowywanie</option>
+            <option>Tekstylia i dodatki</option>
+            <option>Oświetlenie</option>
+            <option>Drzwi / Przegrody</option>
+            <option>Inne</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="fPrice">Cena (zł)</label>
+          <input type="number" id="fPrice" min="0" step="1" placeholder="np. 1499" />
+        </div>
+
+        <div class="form-field">
+          <label for="fWidth">Szerokość (cm) *</label>
+          <input type="number" id="fWidth" required min="10" max="500" value="120" />
+        </div>
+
+        <div class="form-field">
+          <label for="fDepth">Głębokość (cm) *</label>
+          <input type="number" id="fDepth" required min="5" max="400" value="60" />
+        </div>
+
+        <div class="form-field">
+          <label for="fHeight">Wysokość (cm)</label>
+          <input type="number" id="fHeight" min="1" max="270" value="75" />
+        </div>
+
+        <div class="form-field">
+          <label for="fShape">Kształt na rzucie 2D</label>
+          <select id="fShape">
+            <option value="rect">Prostokąt (standardowy)</option>
+            <option value="round">Okrągły</option>
+            <option value="corner-left">Narożnik LEWY (szezlong po lewej)</option>
+            <option value="corner-right">Narożnik PRAWY (szezlong po prawej)</option>
+          </select>
+        </div>
+
+        <div class="form-field form-full">
+          <label for="fColor">Kolor na rzucie 2D i materiał</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="color" id="fColor" value="#C9B9A6" style="width:44px;height:36px;padding:2px;cursor:pointer;" />
+            <input type="text" id="fMaterial" placeholder="Kolor / materiał (np. dąb, beż)" style="flex:1;" />
+          </div>
+        </div>
+
+        <div class="form-field form-full">
+          <label for="fUrl">Link do sklepu (opcjonalnie)</label>
+          <input type="url" id="fUrl" placeholder="https://www.ikea.com/pl/pl/..." />
+        </div>
+
+        <div class="form-field form-full">
+          <label for="fNotes">Notatki</label>
+          <textarea id="fNotes" rows="2" placeholder="np. funkcja spania, gdzie ma stać, uwagi..."></textarea>
+        </div>
+
+        <div class="form-field form-full" style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;color:var(--text);">
+            <input type="checkbox" id="fSelected" checked /> Oznacz jako wybrany (★)
+          </label>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn" id="btnCancelModal">Anuluj</button>
+            <button type="submit" class="btn btn-primary">Zapisz mebel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="modal-backdrop lightbox" id="lightboxModal" role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Poprzednie">‹</button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" src="" alt="Podgląd" />
+      <figcaption><span id="lightboxCaption"></span> <span id="lightboxCounter" class="lightbox-counter"></span></figcaption>
+    </figure>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Następne">›</button>
+    <button class="lightbox-close" aria-label="Zamknij">✕</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js?v=2"></script>
+</body>
+</html>
