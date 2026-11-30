@@ -11,7 +11,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:image" content="assets/wizualizacje/plan_02_szafa_i_sofa.jpg" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛋️</text></svg>" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -88,7 +88,8 @@
               <label style="font-size:0.78rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;cursor:pointer;">
                 <input type="checkbox" id="snapGridToggle" checked /> Przyciągaj co 5 cm
               </label>
-              <button class="btn btn-sm" id="btnResetLayout" title="Przywróć układ startowy">↺ Układ domyślny</button>
+              <button class="btn btn-sm" id="btnPlanPng" title="Pobierz rzut jako obraz PNG (do promptów AI)">🖼️ PNG</button>
+              <button class="btn btn-sm" id="btnResetLayout" title="Przywróć układ z projektu">↺ Układ projektu</button>
             </div>
           </div>
 
@@ -118,7 +119,7 @@
         <div class="panel-card">
           <h3>🤖 Brief do wygenerowania wizualizacji AI</h3>
           <p class="panel-hint">
-            Opis aktualizuje się automatycznie na podstawie wyborów (kolor ścian, drzwi do kuchni, wybrane i ustawione meble). Skopiuj go i użyj jako promptu w generatorze obrazów.
+            Opis aktualizuje się automatycznie na podstawie wyborów (kolor ścian, drzwi do kuchni, wybrane i ustawione meble). Skopiuj go i użyj jako promptu w generatorze obrazów — <strong>zawsze razem z obrazem rzutu 2D</strong> (przycisk „🖼️ Rzut 2D (PNG)”).
           </p>
           <div style="margin-bottom:10px;">
             <label for="styleNotesInput" style="display:block;font-size:0.78rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Dodatkowe uwagi stylistyczne (np. styl, zasłony, oświetlenie):</label>
@@ -127,6 +128,7 @@
           <textarea id="aiBriefText" class="brief-box" readonly></textarea>
           <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
             <button class="btn btn-primary" id="btnCopyBrief">📋 Kopiuj brief</button>
+            <button class="btn" id="btnPlanPng2" title="Rzut 2D do załączenia do promptu">🖼️ Rzut 2D (PNG)</button>
             <button class="btn" id="btnExportJson2">💾 Pobierz plan (JSON)</button>
           </div>
         </div>
@@ -251,6 +253,6 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

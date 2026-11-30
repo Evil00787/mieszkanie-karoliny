@@ -273,6 +273,8 @@
     ],
   };
 
+  const PROJECT_URL = 'https://evil00787.github.io/mieszkanie-karoliny/';
+
   let state = null;
   let activeCategory = 'Wszystkie';
   let selectedInstanceId = null;
@@ -859,7 +861,7 @@
         shape = `<rect x="0" y="0" width="${w}" height="${h}" rx="4" fill="${escapeAttr(fill)}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}" ${isRug ? 'stroke-dasharray="5 3"' : ''} />`;
       }
 
-      const label = fitLabel(shortLabel(f.name), (isCorner ? Number(f.width) : w) - 8, 10);
+      const label = Math.min(w, h) < 16 ? '' : fitLabel(shortLabel(f.name), (isCorner ? Number(f.width) : w) - 8, 10);
       const dims = `${w}×${h}`;
       const showDims = h >= 30 && w - 6 >= (dims.length + 3) * 8.5 * 0.58;
 
@@ -978,6 +980,54 @@
     return `${parts.join(', ')} [X:${inst.x} cm, Y:${inst.y} cm, wymiar na planie ${w}×${h} cm]`;
   }
 
+  /* ==================== FLOOR PLAN → PNG ==================== */
+  // Renders the current 2D plan (without selection highlight) to a PNG blob,
+  // so it can be attached to every image-generation prompt.
+  async function floorplanPngBlob(scale = 2) {
+    const prevSel = selectedInstanceId;
+    selectedInstanceId = null;
+    renderFloorplan();
+    const svg = $('floorplanSvg');
+    const [vx, vy, vw, vh] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', vw);
+    clone.setAttribute('height', vh);
+    clone.setAttribute('font-family', '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif');
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    Object.entries({ x: vx, y: vy, width: vw, height: vh, fill: '#FFFFFF' }).forEach(([k, v]) => bg.setAttribute(k, v));
+    clone.insertBefore(bg, clone.firstChild);
+    selectedInstanceId = prevSel;
+    renderFloorplan();
+
+    const svgText = new XMLSerializer().serializeToString(clone);
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = vw * scale;
+    canvas.height = vh * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, vw, vh);
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  }
+
+  async function downloadFloorplanPng() {
+    try {
+      const blob = await floorplanPngBlob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rzut_2d.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast('Pobrano rzut_2d.png — dołącz go do promptu');
+    } catch (err) {
+      showToast('Nie udało się wyrenderować rzutu: ' + err.message);
+    }
+  }
+  window.floorplanPngBlob = floorplanPngBlob;
+
   function renderAIBrief() {
     const rc = state.roomConfig;
     const doorObj = DOOR_OPTIONS.find((d) => d.id === rc.kitchenDoor) || DOOR_OPTIONS[0];
@@ -1006,11 +1056,16 @@
 - **Drzwi do kuchni (otwór 121 cm)**: ${doorObj.title}
 - **Styl i klimat**: ${rc.styleNotes || 'Przytulny, jasny, funkcjonalny'}
 
+## Rzut 2D — ZAWSZE dołącz do promptu
+- Załącz obraz rzutu: przycisk **„🖼️ Rzut 2D (PNG)”** (plik \`rzut_2d.png\`; wersja z projektu: ${PROJECT_URL}assets/rzut_2d.png).
+- Orientacja rzutu: lewa ściana = okno 240 cm z grzejnikiem, prawa ściana = szafa lustrzana (60×348 cm), górna ściana = słupek 101×25 cm, dolna ściana = przejście do kuchni (121 cm), ściana 185 cm od łazienki i wejście do holu.
+- Układ, proporcje i odległości mebli na wizualizacji muszą być zgodne z rzutem (1 jednostka = 1 cm).
+
 ## Meble ustawione na rzucie 2D (${placedLines.length})
 ${placedLines.length ? placedLines.join('\n') : '(Brak mebli ustawionych na planie — dodaj je w zakładce Planer 2D)'}
 
 ---
-Prośba do AI: Wygeneruj fotorealistyczną wizualizację pokoju na podstawie zdjęć z folderu \`assets/mieszkanie/\` (widok na okno i przejście do kuchni oraz widok w stronę szafy lustrzanej) z powyższym kolorem ścian, drzwiami do kuchni i ustawieniem mebli.`;
+Prośba do AI: Wygeneruj fotorealistyczną wizualizację pokoju na podstawie zdjęć z folderu \`assets/mieszkanie/\` (widok na okno i przejście do kuchni oraz widok w stronę szafy lustrzanej) oraz ZAŁĄCZONEGO RZUTU 2D, z powyższym kolorem ścian, drzwiami do kuchni i ustawieniem mebli dokładnie jak na rzucie.`;
 
     $('aiBriefText').value = brief;
   }
@@ -1278,6 +1333,9 @@ Prośba do AI: Wygeneruj fotorealistyczną wizualizację pokoju na podstawie zdj
         showToast('Skopiowano brief!');
       }
     };
+
+    $('btnPlanPng').onclick = downloadFloorplanPng;
+    $('btnPlanPng2').onclick = downloadFloorplanPng;
 
     initSvgDragging();
     renderAll();

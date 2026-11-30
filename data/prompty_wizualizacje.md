@@ -4,6 +4,7 @@ Zapisane wymagania geometryczne (do wygenerowania po resecie limitu `gemini-3.1-
 
 - **Zostaje (poprawne):** `assets/wizualizacje/plan_02_szafa_i_sofa.jpg`
 - **Ściany:** Piaskowy Beż (`#DDD3C3`), sufit i listwy białe, kuchnia bez zmian (otwarte przejście).
+- **Rzut 2D — zawsze w załączniku:** do każdego promptu dołącz `assets/rzut_2d.png` (eksport z Planera 2D, przycisk „🖼️ PNG”). Układ mebli na obrazie musi zgadzać się z rzutem.
 
 ## 1. `plan_01_widok_glowny.jpg` (baza: `02_pokoj_widok_na_okno.jpg`)
 - **Łóżko białe metalowe Sumatra (`96 × 208 cm`)**: ustawione **WZDŁUŻ OKNA** — długi ozdobny bok `208 cm` równolegle do ściany z oknem i grzejnikiem, od prawego rogu przy oknie w lewo (`y = 5..213`), z wolnym przejściem po lewej przy wejściu do kuchni.
