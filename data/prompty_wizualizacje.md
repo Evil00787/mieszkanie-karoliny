@@ -18,3 +18,11 @@ Zapisane wymagania geometryczne (do wygenerowania po resecie limitu `gemini-3.1-
 ## 3. `plan_04_sciana_tv_i_kuchnia.jpg` (ujęcie ze strefy narożnika na ścianę TV)
 - Szerszy kadr zza/znad oliwkowego narożnika **PERA** (wyraźnie widoczna krawędź narożnika PERA na pierwszym planie, żeby biały stolik **IKEA LACK** miał właściwą perspektywę i punkt odniesienia!).
 - Na wprost ściana `185 cm` (Piaskowy Beż) z zawieszonym **TV 55"**, pod nim biały stół **IKEA LINNMON/ADILS** i **2 białe krzesła ze szczebelkami**, po prawej otwarte wejście do kuchni, po lewej przejście do przedpokoju.
+
+## Aktualizacja 2026-12-03 — nowe meble (KORGMOTT, VIDJA, GLADOM, FEJKA, szafka na kuwetę, półki dla kota)
+
+agy przyjmuje maks. **3 obrazy referencyjne** na wywołanie: zdjęcie bazowe + `rzut_2d.png` + kolaż produktów z literami A–F.
+
+- `plan_01_widok_glowny_v2.jpg` — edycja Planu 1: zasłony, szafka na kuwetę w rogu przy kuchni, FEJKA, VIDJA, GLADOM, półki dla kota na ścianie nad narożnikiem.
+- `plan_03_kacik_lozko_wieza_v2.jpg` — edycja Planu 3: zasłony, zapalona VIDJA, GLADOM z kubkiem, FEJKA przy rurach.
+- `plan_05_polki_dla_kota.jpg` — nowy kadr na ścianę ze słupkiem: wieża + schodki z półek nad narożnikiem (poglądowo: narożnik wyszedł mniejszy niż PERA, brak słupka).
