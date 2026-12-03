@@ -268,7 +268,7 @@
     visualizations: [
       { src: 'assets/wizualizacje/plan_01_widok_glowny.jpg', label: 'Plan 1: Widok główny na okno — łóżko Sumatra, wieża dla kotów, narożnik PERA' },
       { src: 'assets/wizualizacje/plan_02_szafa_i_sofa.jpg', label: 'Plan 2: Widok na szafę lustrzaną, narożnik PERA, IKEA LACK i wieżę' },
-      { src: 'assets/wizualizacje/plan_03_kacik_lozko_wieza.jpg', label: 'Plan 3: Kącik przy oknie — łóżko Sumatra i wieża dla kotów' },
+      { src: 'assets/wizualizacje/plan_03_kacik_lozko_wieza_v2.jpg', label: 'Plan 3: Kącik przy oknie — łóżko Sumatra, zasłony KORGMOTT, lampa VIDJA, stolik GLADOM, palma FEJKA i wieża dla kotów' },
       { src: 'assets/wizualizacje/plan_04_sciana_tv_i_kuchnia.jpg', label: 'Plan 4: Ściana z TV, stół LINNMON i przejście do kuchni' },
     ],
   };
