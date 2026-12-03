@@ -325,8 +325,28 @@
         state = JSON.parse(saved);
         // Merge newly added project furniture without overwriting the user's own edits / layout
         PROJECT.furniture.forEach((pf) => {
-          if (!state.furniture.some((f) => f.id === pf.id)) state.furniture.push(clone(pf));
+          const own = state.furniture.find((f) => f.id === pf.id);
+          if (!own) {
+            state.furniture.push(clone(pf));
+            return;
+          }
+          // Photos come from the repository: fill in ones the saved copy doesn't have yet
+          if (pf.thumb) own.thumb = pf.thumb;
+          if (!own.image && pf.image) own.image = pf.image;
         });
+        // When the project version goes up, put newly planned items on the user's plan once
+        // (only furniture that isn't on their plan at all, so their own layout stays intact)
+        const projectVersion = Number(PROJECT.version) || 0;
+        if (projectVersion > (Number(state.projectVersion) || 0)) {
+          (PROJECT.placedItems || []).forEach((pi) => {
+            if (state.placedItems.some((p) => p.instanceId === pi.instanceId || p.furnitureId === pi.furnitureId)) return;
+            state.placedItems.push(clone(pi));
+            const own = state.furniture.find((f) => f.id === pi.furnitureId);
+            const pf = PROJECT.furniture.find((f) => f.id === pi.furnitureId);
+            if (own && pf) own.selected = !!pf.selected;
+          });
+          state.projectVersion = projectVersion;
+        }
         // Visualizations are defined by the project only (they can't be added in the UI)
         state.visualizations = clone(PROJECT.visualizations || []);
         saveState();
@@ -334,11 +354,13 @@
       } catch (_) {}
     }
     state = clone(PROJECT);
+    state.projectVersion = Number(PROJECT.version) || 0;
     saveState();
   }
 
   function resetToProject() {
     state = clone(PROJECT);
+    state.projectVersion = Number(PROJECT.version) || 0;
     selectedInstanceId = null;
     saveState();
     renderAll();
@@ -861,19 +883,80 @@
         shape = `<rect x="0" y="0" width="${w}" height="${h}" rx="4" fill="${escapeAttr(fill)}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}" ${isRug ? 'stroke-dasharray="5 3"' : ''} />`;
       }
 
-      const label = Math.min(w, h) < 16 ? '' : fitLabel(shortLabel(f.name), (isCorner ? Number(f.width) : w) - 8, 10);
       const dims = `${w}×${h}`;
-      const showDims = h >= 30 && w - 6 >= (dims.length + 3) * 8.5 * 0.58;
+      const fitsDims = (avail) => h >= 30 && avail - 6 >= (dims.length + 3) * 8.5 * 0.58;
+      let label = Math.min(w, h) < 16 ? '' : fitLabel(shortLabel(f.name), (isCorner ? Number(f.width) : w) - 8, 10);
+      let showDims = fitsDims(w);
 
       // Rugs sit under other furniture — label them in the corner instead of the center
-      const lx = isRug ? 8 : w / 2;
+      let lx = isRug ? 8 : w / 2;
       const anchor = isRug ? 'start' : 'middle';
-      const ly = isRug ? h - 18 : isCorner ? 42 : showDims ? h / 2 - 3 : h / 2 + 3;
+      let ly = isRug ? h - 18 : isCorner ? 42 : showDims ? h / 2 - 3 : h / 2 + 3;
+
+      // Mini product photo on the plan (square crop in f.thumb, else the catalog image)
+      const thumbSrc = isRug ? '' : f.thumb || f.image || '';
+      let thumb = null;
+      if (thumbSrc) {
+        if (isCorner) {
+          const fw = Number(f.width);
+          const fh = Number(f.depth);
+          const s = Math.round(Math.min(40, Math.min(fw, fh) * 0.3));
+          // Top-left of the back rest is inside both corner shapes; rotate that point with the item
+          const px = 8 + s / 2 - fw / 2;
+          const py = 8 + s / 2 - fh / 2;
+          const a = (rot * Math.PI) / 180;
+          const cx = w / 2 + px * Math.cos(a) - py * Math.sin(a);
+          const cy = h / 2 + px * Math.sin(a) + py * Math.cos(a);
+          thumb = { x: cx - s / 2, y: cy - s / 2, s };
+        } else if (!label || (isRound && Math.min(w, h) < 70)) {
+          // Small round items: text would spill outside the circle, so show the photo only
+          const s = Math.floor(Math.min(44, (isRound ? 0.7 : 1) * Math.min(w, h) - 4));
+          if (s >= 10) {
+            thumb = { x: (w - s) / 2, y: (h - s) / 2, s };
+            label = '';
+            showDims = false;
+          }
+        } else {
+          const textBlock = showDims ? 26 : 13;
+          const s = Math.floor(Math.min(44, w - 8, h - textBlock - 10));
+          if (s >= 16) {
+            // Photo above the label, the whole block centred vertically
+            const top = (h - (s + 5 + textBlock)) / 2;
+            thumb = { x: (w - s) / 2, y: top, s };
+            ly = top + s + 5 + 9;
+          } else if (h >= 16 && w >= h * 2) {
+            // Wide, shallow items: photo on the left, label to its right
+            const sz = Math.floor(Math.min(44, h - 6));
+            thumb = { x: 4, y: (h - sz) / 2, s: sz };
+            const rest = w - sz - 8;
+            lx = sz + 8 + rest / 2;
+            label = fitLabel(shortLabel(f.name), rest - 6, 10);
+            showDims = fitsDims(rest);
+            ly = showDims ? h / 2 - 3 : h / 2 + 3;
+          } else {
+            // Too small for photo + text: the photo says more than a truncated name (full name is in the tooltip)
+            const sz = Math.floor(Math.min(44, w - 4, h - 4));
+            if (sz >= 10) {
+              thumb = { x: (w - sz) / 2, y: (h - sz) / 2, s: sz };
+              label = '';
+              showDims = false;
+            }
+          }
+        }
+      }
+      const clipId = `clip-${String(inst.instanceId).replace(/[^\w-]/g, '')}`;
+      const thumbHtml = thumb
+        ? `<clipPath id="${clipId}"><rect x="${thumb.x}" y="${thumb.y}" width="${thumb.s}" height="${thumb.s}" rx="4" /></clipPath>
+          <rect x="${thumb.x}" y="${thumb.y}" width="${thumb.s}" height="${thumb.s}" rx="4" fill="#FFFFFF" />
+          <image href="${escapeAttr(thumbSrc)}" x="${thumb.x}" y="${thumb.y}" width="${thumb.s}" height="${thumb.s}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})" pointer-events="none" />
+          <rect x="${thumb.x}" y="${thumb.y}" width="${thumb.s}" height="${thumb.s}" rx="4" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="0.75" />`
+        : '';
 
       html += `
         <g class="placed-item" data-inst="${inst.instanceId}" transform="translate(${inst.x}, ${inst.y})" style="cursor:grab;">
           <title>${escapeHtml(f.name)} — ${w}×${h} cm</title>
           ${shape}
+          ${thumbHtml}
           ${label ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="10" font-weight="700" fill="${textCol}" pointer-events="none">${escapeHtml(label)}</text>` : ''}
           ${showDims ? `<text x="${lx}" y="${ly + 13}" text-anchor="${anchor}" font-size="8.5" fill="${subTextCol}" pointer-events="none">${dims} cm</text>` : ''}
         </g>
@@ -983,6 +1066,28 @@
   /* ==================== FLOOR PLAN → PNG ==================== */
   // Renders the current 2D plan (without selection highlight) to a PNG blob,
   // so it can be attached to every image-generation prompt.
+  const imageDataUrlCache = new Map();
+  function imageDataUrl(url) {
+    if (!imageDataUrlCache.has(url)) {
+      imageDataUrlCache.set(url, fetch(url)
+        .then((resp) => {
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          return resp.blob();
+        })
+        .then((blob) => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        }))
+        .catch((err) => {
+          imageDataUrlCache.delete(url);
+          throw err;
+        }));
+    }
+    return imageDataUrlCache.get(url);
+  }
+
   async function floorplanPngBlob(scale = 2) {
     const prevSel = selectedInstanceId;
     selectedInstanceId = null;
@@ -999,6 +1104,17 @@
     clone.insertBefore(bg, clone.firstChild);
     selectedInstanceId = prevSel;
     renderFloorplan();
+
+    // An SVG drawn into a canvas cannot load external files, so embed the mini photos as data URLs
+    await Promise.all([...clone.querySelectorAll('image')].map(async (el) => {
+      const href = el.getAttribute('href') || '';
+      if (!href || href.startsWith('data:')) return;
+      try {
+        el.setAttribute('href', await imageDataUrl(href));
+      } catch (_) {
+        el.remove();
+      }
+    }));
 
     const svgText = new XMLSerializer().serializeToString(clone);
     const img = new Image();
