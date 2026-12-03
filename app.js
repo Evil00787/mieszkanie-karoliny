@@ -266,10 +266,11 @@
       { instanceId: 'inst-wieza-1', furnitureId: 'mebel-wieza-koty', x: 385, y: 25, rotation: 90 },
     ],
     visualizations: [
-      { src: 'assets/wizualizacje/plan_01_widok_glowny.jpg', label: 'Plan 1: Widok główny na okno — łóżko Sumatra, wieża dla kotów, narożnik PERA' },
+      { src: 'assets/wizualizacje/plan_01_widok_glowny_v2.jpg', label: 'Plan 1: Widok główny na okno — łóżko Sumatra, zasłony KORGMOTT, szafka na kuwetę, palma FEJKA, stolik GLADOM, wieża i półki dla kota, narożnik PERA' },
       { src: 'assets/wizualizacje/plan_02_szafa_i_sofa.jpg', label: 'Plan 2: Widok na szafę lustrzaną, narożnik PERA, IKEA LACK i wieżę' },
       { src: 'assets/wizualizacje/plan_03_kacik_lozko_wieza_v2.jpg', label: 'Plan 3: Kącik przy oknie — łóżko Sumatra, zasłony KORGMOTT, lampa VIDJA, stolik GLADOM, palma FEJKA i wieża dla kotów' },
       { src: 'assets/wizualizacje/plan_04_sciana_tv_i_kuchnia.jpg', label: 'Plan 4: Ściana z TV, stół LINNMON i przejście do kuchni' },
+      { src: 'assets/wizualizacje/plan_05_polki_dla_kota.jpg', label: 'Plan 5: Ściana ze słupkiem — wieża dla kotów i półki ścienne dla kota nad narożnikiem (poglądowo)' },
     ],
   };
 
